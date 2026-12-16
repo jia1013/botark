@@ -126,8 +126,6 @@ struct ChatView: View {
                     }
                 }
 
-                Spacer()
-
                 if bot.platformId.supportsQuickNewSession {
                     Button {
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -145,11 +143,14 @@ struct ChatView: View {
                     .accessibilityLabel(String(localized: "New Chat"))
                 }
 
+                Spacer()
+
                 if sideNavigation {
                     GlassBackButton(sideNavigation: true, action: onBack)
                 }
             }
-            .padding(.horizontal, 14)
+            .padding(.leading, 14)
+            .padding(.trailing, sideNavigation ? 10 : 14)
             .padding(.vertical, 8)
             .background(ArkTheme.canvas)
 

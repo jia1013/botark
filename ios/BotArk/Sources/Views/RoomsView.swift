@@ -320,8 +320,6 @@ struct RoomChatView: View {
                         .lineLimit(1)
                 }
 
-                Spacer()
-
                 if room.running {
                     Button {
                         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
@@ -350,11 +348,14 @@ struct RoomChatView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(String(localized: "Members and Tasks"))
 
+                Spacer()
+
                 if sideNavigation {
                     GlassBackButton(sideNavigation: true, action: onBack)
                 }
             }
-            .padding(.horizontal, 14)
+            .padding(.leading, 14)
+            .padding(.trailing, sideNavigation ? 10 : 14)
             .padding(.vertical, 8)
 
             if !room.goal.isEmpty || room.taskCounts.total > 0 {

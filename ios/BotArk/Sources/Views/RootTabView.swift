@@ -72,7 +72,7 @@ struct GlassBackButton: View {
             Image(systemName: sideNavigation ? "chevron.right" : "chevron.left")
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(.primary)
-                .frame(width: 36, height: 36)
+                .frame(width: 40, height: 40)
                 .background(LiquidGlassBackground(shape: Circle()))
         }
         .buttonStyle(.plain)
@@ -186,7 +186,7 @@ struct RootTabView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             // Reserve rail width only when the system did not already inset
             // content for the right status band (safe area counted once).
-            .padding(.trailing, sideNav && dockVisible && geo.safeAreaInsets.trailing <= 24 ? 68 : 0)
+            .padding(.trailing, sideNav && dockVisible && geo.safeAreaInsets.trailing <= 24 ? 56 : 0)
             .environment(\.sideNavigation, sideNav)
 
             if dockVisible {
@@ -250,55 +250,58 @@ struct RootTabView: View {
     }
 
 
-    /// Right liquid-glass vertical rail (Duo forms), same visual language as
-    /// the glass back button. Selected tab is a white capsule pill.
+    /// Slim right liquid-glass rail (Duo forms): icon-only, fits inside the
+    /// right status band, selected tab is a small white disc. Supports
+    /// slide-to-select: dragging across items switches live.
     private var sideRail: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 2) {
             ForEach(BotArkTab.allCases, id: \.self) { tab in
                 let active = selectedTab == tab
                 let badge = tab == .approvals ? store.pendingApprovals.count : 0
-                Button {
+                ZStack(alignment: .topTrailing) {
+                    Image(systemName: tab.icon)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(active ? ArkTheme.obsidian : Color.white.opacity(0.66))
+                        .frame(width: 34, height: 34)
+                        .background {
+                            if active {
+                                Circle()
+                                    .fill(Color(red: 0.985, green: 0.980, blue: 0.972))
+                                    .matchedGeometryEffect(id: "rail-pill", in: dockNamespace)
+                            }
+                        }
+                    if badge > 0 {
+                        Circle()
+                            .fill(ArkTheme.amber)
+                            .frame(width: 7, height: 7)
+                            .offset(x: -1, y: 3)
+                    }
+                }
+                .frame(width: 40, height: 40)
+                .contentShape(Rectangle())
+                .accessibilityLabel(tab.label)
+                .accessibilityAddTraits(active ? [.isButton, .isSelected] : .isButton)
+            }
+        }
+        .padding(.vertical, 6)
+        .padding(.horizontal, 3)
+        .background(LiquidGlassBackground(shape: Capsule()))
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { value in
+                    let itemHeight: CGFloat = 42
+                    let idx = Int((value.location.y - 6) / itemHeight)
+                    guard BotArkTab.allCases.indices.contains(idx) else { return }
+                    let tab = BotArkTab.allCases[idx]
+                    guard tab != selectedTab else { return }
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) {
                         activeChatBotId = nil
                         activeRoomId = nil
                         selectedTab = tab
                     }
-                } label: {
-                    VStack(spacing: 3) {
-                        ZStack(alignment: .topTrailing) {
-                            Image(systemName: tab.icon)
-                                .font(.system(size: 15, weight: .semibold))
-                            if badge > 0 {
-                                Text(badge > 9 ? "9+" : "\(badge)")
-                                    .font(ArkFont.mono(9))
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 4)
-                                    .frame(minWidth: 14, minHeight: 14)
-                                    .background(ArkTheme.amber, in: Capsule())
-                                    .offset(x: 8, y: -7)
-                            }
-                        }
-                        Text(tab.label)
-                            .font(ArkFont.semibold(9.5))
-                            .lineLimit(1)
-                    }
-                    .foregroundStyle(active ? ArkTheme.obsidian : Color.white.opacity(0.72))
-                    .frame(width: 48, height: 52)
-                    .background {
-                        if active {
-                            Capsule()
-                                .fill(Color(red: 0.985, green: 0.980, blue: 0.972))
-                                .matchedGeometryEffect(id: "rail-pill", in: dockNamespace)
-                        }
-                    }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(tab.label)
-            }
-        }
-        .padding(5)
-        .background(LiquidGlassBackground(shape: Capsule()))
+        )
     }
 
     private var floatingDock: some View {

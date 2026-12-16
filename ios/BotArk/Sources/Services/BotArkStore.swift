@@ -165,6 +165,8 @@ public final class BotArkStore {
                 openLiveSocket(for: desktop)
                 return
             } catch DesktopBridgeError.unauthorized {
+                // Token rejected: pairing was revoked on the desktop. Only a
+                // fresh QR scan can fix this, so stop retrying.
                 lastError = DesktopBridgeError.unauthorized.localizedDescription
                 connectionState = .offline(hostName: desktop.hostName)
                 return
@@ -172,7 +174,10 @@ public final class BotArkStore {
                 lastError = error.localizedDescription
             }
         }
+        // Desktop unreachable (restarting, network blip, IP moved): keep
+        // retrying with backoff instead of dying offline until a rescan.
         connectionState = .offline(hostName: desktop.hostName)
+        scheduleReconnect()
     }
 
     public func unpairDesktop() {
@@ -599,8 +604,8 @@ public final class BotArkStore {
 
     private func scheduleReconnect() {
         reconnectTask?.cancel()
-        reconnectAttempt = min(reconnectAttempt + 1, 4)
-        let delaySec = min(24, 3 * (1 << max(0, reconnectAttempt - 1)))
+        reconnectAttempt = min(reconnectAttempt + 1, 6)
+        let delaySec = min(60, 3 * (1 << max(0, reconnectAttempt - 1)))
         reconnectTask = Task {
             try? await Task.sleep(nanoseconds: UInt64(delaySec) * 1_000_000_000)
             guard !Task.isCancelled, pairedDesktop != nil else { return }

@@ -690,6 +690,9 @@ export class MuseSessionManager {
       session.identity = identity
       if (identity.avatarDataUrl) session.identitySynced = true
     }
+    console.log(
+      `[botark] identity sync account=${accountId} name=${identity.displayName ?? '-'} avatar=${identity.avatarDataUrl ? `${identity.avatarDataUrl.length} chars` : 'none'}`
+    )
     if (identity.displayName || identity.avatarDataUrl || identity.emoji) {
       this.emit({ type: 'identity', accountId, identity })
     }

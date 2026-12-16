@@ -139,8 +139,6 @@ struct StandaloneBotWebView: View {
                 }
             }
 
-            Spacer(minLength: 4)
-
             Button {
                 reloadToken = UUID()
             } label: {
@@ -183,13 +181,16 @@ struct StandaloneBotWebView: View {
                     .overlay(Circle().strokeBorder(ArkTheme.hairline, lineWidth: 0.8))
             }
 
+            Spacer(minLength: 4)
+
             if sideNavigation {
                 GlassBackButton(sideNavigation: true) {
                     if canGoBack { backTrigger = UUID() } else { onBack() }
                 }
             }
         }
-        .padding(.horizontal, 14)
+        .padding(.leading, 14)
+        .padding(.trailing, sideNavigation ? 10 : 14)
         .padding(.vertical, 8)
         .background(ArkTheme.canvas)
         .overlay(alignment: .bottom) {

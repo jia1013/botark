@@ -5,7 +5,7 @@ import { fetchFsRawPreview } from './fs'
 import type { MuseNativeGateway } from './gateway'
 import { unwrapMuseResult } from './index'
 
-const MAX_AVATAR_BYTES = 512 * 1024
+const MAX_AVATAR_BYTES = 2 * 1024 * 1024
 
 function asObj(v: unknown): Record<string, unknown> | null {
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null
