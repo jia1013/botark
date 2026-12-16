@@ -161,6 +161,7 @@ interface AccountSession {
   files?: MuseFileEntryView[]
   connectors?: MuseConnectorView[]
   identitySynced?: boolean
+  identityAttempts?: number
   identity?: MuseIdentityView
 }
 
@@ -654,9 +655,19 @@ export class MuseSessionManager {
     const onResumed = () => {
       if (signal.aborted || session.identitySynced) return
       session.identitySynced = true
-      void this.syncIdentity(accountId).catch(() => {
-        if (!signal.aborted) session.identitySynced = false
-      })
+      void this.syncIdentity(accountId)
+        .then((identity) => {
+          // Avatar fetch can race gateway readiness right after login; retry a
+          // few times instead of giving up for the whole session.
+          if (!identity.avatarDataUrl && !signal.aborted && (session.identityAttempts ?? 0) < 3) {
+            session.identityAttempts = (session.identityAttempts ?? 0) + 1
+            session.identitySynced = false
+            setTimeout(onResumed, 45_000 * session.identityAttempts).unref?.()
+          }
+        })
+        .catch(() => {
+          if (!signal.aborted) session.identitySynced = false
+        })
     }
     session.chatWatch = { client, dispose: () => {
       client.chat.off('event', listener)
@@ -677,7 +688,7 @@ export class MuseSessionManager {
     const session = this.sessions.get(accountId)
     if (session) {
       session.identity = identity
-      session.identitySynced = true
+      if (identity.avatarDataUrl) session.identitySynced = true
     }
     if (identity.displayName || identity.avatarDataUrl || identity.emoji) {
       this.emit({ type: 'identity', accountId, identity })

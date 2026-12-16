@@ -38,6 +38,8 @@ export interface Bot {
   emoji: string
   /** Optional photo (data URL); replaces the animated bot character. */
   avatar?: string
+  /** Who set `avatar`: manual uploads win over auto identity sync. */
+  avatarSource?: 'manual' | 'identity'
   /** Grok Bot-style animated character shape (`blob`, `squircle`, `sparkle`, …). */
   avatarShape?: string
   /** Grok Bot-style animated character color (`blue`, `violet`, `green`, …). */

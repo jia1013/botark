@@ -93,7 +93,7 @@ export function BotAvatarEditorDialog({ bot, open, onOpenChange }: BotAvatarEdit
       const identity = await muse.syncIdentity(bot.activeAccountId)
       if (selectionId.current !== selection) return
       if (identity.avatarDataUrl) {
-        setBotAvatar(bot.id, identity.avatarDataUrl)
+        setBotAvatar(bot.id, identity.avatarDataUrl, 'identity')
         setTab('upload')
       }
       if (identity.displayName && /^(?:Meta Muse|Muse)(?:\s+\d+)?$/i.test(bot.name.trim())) {

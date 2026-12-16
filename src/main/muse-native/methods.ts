@@ -268,7 +268,7 @@ export const MUSE_METHODS: Record<string, MuseMethodSpec> = {
   "peerSpaces.unshare": { httpMethod: "POST", path: "/peer-spaces/unshare", service: "daemon", noiseOnly: true },
   "peers.activity.dismiss": { httpMethod: "POST", path: "/peers/activity/{activity_id}/dismiss", service: "daemon", requestBody: "empty", noiseOnly: true },
   "peers.activity.list": { httpMethod: "GET", path: "/peers/activity", service: "daemon", noiseOnly: true },
-  "peers.avatar": { httpMethod: "GET", path: "/peers/{muse_id}/avatar/{sha256}", service: "daemon", responseType: "binary", maxResponseBytes: 131072, channel: "media", noiseOnly: true },
+  "peers.avatar": { httpMethod: "GET", path: "/peers/{muse_id}/avatar/{sha256}", service: "daemon", responseType: "binary", maxResponseBytes: 524288, channel: "media", noiseOnly: true },
   "peers.connections.get": { httpMethod: "GET", path: "/peers/connections/{connection_id}", service: "daemon", noiseOnly: true },
   "peers.disconnect": { httpMethod: "DELETE", path: "/peers/{muse_id}?relationship_generation_id={relationship_generation_id}&relationship_revision={relationship_revision}&relationship_started_at_ms={relationship_started_at_ms}&request_expires_at_ms={request_expires_at_ms}", service: "daemon", requestBody: "empty", noiseOnly: true },
   "peers.discretion.write": { httpMethod: "POST", path: "/fs/write", requestTimeoutMs: 360000, noiseOnly: true },

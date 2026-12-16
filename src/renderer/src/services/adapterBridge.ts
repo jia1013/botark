@@ -297,8 +297,8 @@ export function startAdapterBridge(): () => void {
           (b) => b.platformId === "meta-muse" && b.accountIds.includes(event.accountId)
         )
         for (const bot of museBots) {
-          if (avatarDataUrl && !bot.avatar) {
-            store.setBotAvatar(bot.id, avatarDataUrl)
+          if (avatarDataUrl && bot.avatarSource !== 'manual' && bot.avatar !== avatarDataUrl) {
+            store.setBotAvatar(bot.id, avatarDataUrl, 'identity')
           }
           if (displayName && /^(?:Meta Muse|Muse)(?:\s+\d+)?$/i.test(bot.name.trim())) {
             store.renameBot(bot.id, `Muse · ${displayName}`)

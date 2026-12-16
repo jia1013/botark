@@ -79,7 +79,11 @@ export function extractMuseIdentityFields(payloads: unknown[]): {
   let avatarColor: string | undefined
 
   const visit = (val: unknown, depth = 0): void => {
-    if (depth > 4 || !val) return
+    if (depth > 6 || !val) return
+    if (Array.isArray(val)) {
+      for (const item of val) visit(item, depth + 1)
+      return
+    }
     const o = asObj(val)
     if (!o) return
 
@@ -107,14 +111,26 @@ export function extractMuseIdentityFields(payloads: unknown[]): {
       'image_url',
       'imageUrl',
       'avatar_path',
-      'avatarPath'
+      'avatarPath',
+      'avatar_image_url',
+      'avatarImageUrl',
+      'profile_image_url',
+      'profileImageUrl',
+      'profile_picture',
+      'profilePicture',
+      'picture_url',
+      'pictureUrl',
+      'icon_url',
+      'iconUrl'
     ])
-    if (!avatarRef && typeof o['avatar'] === 'string' && o['avatar'].trim()) {
-      avatarRef = o['avatar'].trim()
+    for (const key of ['avatar', 'photo', 'picture', 'image', 'icon']) {
+      if (!avatarRef && typeof o[key] === 'string' && o[key].trim()) {
+        avatarRef = (o[key] as string).trim()
+      }
     }
     avatarColor ??= pickStr(o, ['avatar_color', 'avatarColor', 'theme_color', 'themeColor', 'color'])
 
-    for (const nestedKey of ['identity', 'profile', 'agent', 'self', 'status', 'result', 'data', 'avatar']) {
+    for (const nestedKey of ['identity', 'profile', 'agent', 'self', 'status', 'result', 'data', 'avatar', 'persona', 'user', 'account', 'me', 'owner', 'variants', 'images', 'media', 'photos', 'pictures']) {
       if (o[nestedKey] && typeof o[nestedKey] === 'object') {
         visit(o[nestedKey], depth + 1)
       }
@@ -140,7 +156,13 @@ export async function fetchMuseIdentitySnapshot(
     gateway.request('identity', {}).then(unwrapMuseResult).catch(() => null),
     gateway.request('onboarding.identity', {}).then(unwrapMuseResult).catch(() => null),
     gateway.request('peers.status', {}).then(unwrapMuseResult).catch(() => null),
-    gateway.request('fs.read', { path: 'IDENTITY.md' }).then(unwrapMuseResult).catch(() => null)
+    (async () => {
+      for (const path of ['IDENTITY.md', 'workspace/IDENTITY.md', 'identity.md']) {
+        const raw = await gateway.request('fs.read', { path }).then(unwrapMuseResult).catch(() => null)
+        if (raw) return raw
+      }
+      return null
+    })()
   ])
 
   const fields = extractMuseIdentityFields([idRaw, onboardRaw, peersRaw])
@@ -206,8 +228,16 @@ export async function fetchMuseIdentitySnapshot(
       : []),
     'avatar.png',
     'avatar.webp',
+    'avatar.jpg',
+    'avatars/avatar.png',
+    'avatars/avatar.webp',
     'workspace/avatar.png',
-    'workspace/avatar.webp'
+    'workspace/avatar.webp',
+    'workspace/avatar.jpg',
+    'workspace/avatars/avatar.png',
+    'workspace/avatars/avatar.webp',
+    'profile.png',
+    'workspace/profile.png'
   ]
   if (!avatarDataUrl) {
     for (const candidatePath of workspaceCandidates) {
