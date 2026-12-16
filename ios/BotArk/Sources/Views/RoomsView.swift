@@ -257,6 +257,7 @@ struct RoomChatView: View {
     @Bindable var store: BotArkStore
     let roomId: String
     let onBack: () -> Void
+    @Environment(\.sideNavigation) private var sideNavigation
 
     @State private var draft = ""
     @State private var showInspector = false
@@ -306,17 +307,9 @@ struct RoomChatView: View {
 
         return VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Button(action: onBack) {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(.primary)
-                        .frame(width: 34, height: 34)
-                        .background(ArkTheme.surface, in: Circle())
-                        .overlay(Circle().strokeBorder(ArkTheme.hairline, lineWidth: 0.8))
+                if !sideNavigation {
+                    GlassBackButton(sideNavigation: false, action: onBack)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Back"))
-
                 VStack(alignment: .leading, spacing: 1) {
                     Text(room.title)
                         .font(ArkFont.semibold(14.5))
@@ -356,6 +349,10 @@ struct RoomChatView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(String(localized: "Members and Tasks"))
+
+                if sideNavigation {
+                    GlassBackButton(sideNavigation: true, action: onBack)
+                }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)

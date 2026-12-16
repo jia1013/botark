@@ -9,6 +9,7 @@ struct StandaloneBotWebView: View {
     @Bindable var store: BotArkStore
     let botId: String
     let onBack: () -> Void
+    @Environment(\.sideNavigation) private var sideNavigation
 
     @State private var currentUrlString: String = ""
     @State private var estimatedProgress: Double = 0
@@ -109,24 +110,14 @@ struct StandaloneBotWebView: View {
 
     private var chromeHeader: some View {
         HStack(spacing: 10) {
-            Button {
-                if canGoBack {
-                    backTrigger = UUID()
-                } else {
-                    onBack()
+            if !sideNavigation {
+                GlassBackButton(sideNavigation: false) {
+                    if canGoBack { backTrigger = UUID() } else { onBack() }
                 }
-            } label: {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.primary)
-                    .frame(width: 34, height: 34)
-                    .background(ArkTheme.surface, in: Circle())
-                    .overlay(Circle().strokeBorder(ArkTheme.hairline, lineWidth: 0.8))
             }
-            .buttonStyle(.plain)
 
             if let bot {
-                PlatformIconView(platform: bot.platformId, size: 22)
+                BotAvatarView(bot: bot, status: store.status(for: bot), size: 34)
 
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 5) {
@@ -190,6 +181,12 @@ struct StandaloneBotWebView: View {
                     .frame(width: 32, height: 32)
                     .background(ArkTheme.surface, in: Circle())
                     .overlay(Circle().strokeBorder(ArkTheme.hairline, lineWidth: 0.8))
+            }
+
+            if sideNavigation {
+                GlassBackButton(sideNavigation: true) {
+                    if canGoBack { backTrigger = UUID() } else { onBack() }
+                }
             }
         }
         .padding(.horizontal, 14)

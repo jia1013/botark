@@ -26,6 +26,54 @@ enum BotArkTab: Hashable, CaseIterable {
     }
 }
 
+
+// MARK: - Duo side navigation (right status band) + liquid glass
+
+private struct SideNavigationKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// True on foldable forms where the status cluster lives in a right-hand
+    /// band (Duo outer/inner) or on wide windows; navigation moves to a
+    /// right liquid-glass rail and back buttons sit on the right.
+    var sideNavigation: Bool {
+        get { self[SideNavigationKey.self] }
+        set { self[SideNavigationKey.self] = newValue }
+    }
+}
+
+struct LiquidGlassBackground<S: Shape>: View {
+    let shape: S
+    var body: some View {
+        Group {
+            if #available(iOS 26.0, *) {
+                shape.fill(.clear).glassEffect(.regular, in: shape)
+            } else {
+                shape.fill(.ultraThinMaterial)
+                    .overlay(shape.strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8))
+            }
+        }
+        .shadow(color: .black.opacity(0.20), radius: 14, y: 6)
+    }
+}
+
+struct GlassBackButton: View {
+    let sideNavigation: Bool
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: sideNavigation ? "chevron.right" : "chevron.left")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.primary)
+                .frame(width: 36, height: 36)
+                .background(LiquidGlassBackground(shape: Circle()))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: "Back"))
+    }
+}
+
 struct RootTabView: View {
     @Bindable var store: BotArkStore
     @State private var selectedTab: BotArkTab = .chats
@@ -46,7 +94,13 @@ struct RootTabView: View {
     }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
+        GeometryReader { geo in
+            // Duo forms expose a wide trailing safe-area band (right status
+            // cluster); wide inner forms get the rail too. Ordinary iPhones
+            // keep the bottom capsule dock.
+            let sideNav = geo.safeAreaInsets.trailing > 24 || geo.size.width >= 560
+            let dockVisible = activeChatBotId == nil && activeRoomId == nil
+            ZStack(alignment: .bottom) {
             ArkTheme.canvas.ignoresSafeArea()
 
             // Main screen content
@@ -124,12 +178,26 @@ struct RootTabView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // Reserve rail width only when the system did not already inset
+            // content for the right status band (safe area counted once).
+            .padding(.trailing, sideNav && dockVisible && geo.safeAreaInsets.trailing <= 24 ? 68 : 0)
+            .environment(\.sideNavigation, sideNav)
 
-            // Signature Floating Obsidian Capsule Dock (auto-hides smoothly in Chat/Web for pure immersion!)
-            if activeChatBotId == nil && activeRoomId == nil {
-                floatingDock
-                    .padding(.bottom, 10)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            if dockVisible {
+                if sideNav {
+                    sideRail
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                        .padding(.trailing, 10)
+                        .padding(.top, geo.safeAreaInsets.trailing > 24
+                            ? min(215, max(76, geo.size.height * 0.30))
+                            : max(76, geo.size.height * 0.22))
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                } else {
+                    floatingDock
+                        .padding(.bottom, 10)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
             }
         }
         .sheet(isPresented: $showQRScanner) {
@@ -173,6 +241,58 @@ struct RootTabView: View {
             }
         }
         #endif
+    }
+
+
+    /// Right liquid-glass vertical rail (Duo forms), same visual language as
+    /// the glass back button. Selected tab is a white capsule pill.
+    private var sideRail: some View {
+        VStack(spacing: 4) {
+            ForEach(BotArkTab.allCases, id: \.self) { tab in
+                let active = selectedTab == tab
+                let badge = tab == .approvals ? store.pendingApprovals.count : 0
+                Button {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) {
+                        activeChatBotId = nil
+                        activeRoomId = nil
+                        selectedTab = tab
+                    }
+                } label: {
+                    VStack(spacing: 3) {
+                        ZStack(alignment: .topTrailing) {
+                            Image(systemName: tab.icon)
+                                .font(.system(size: 15, weight: .semibold))
+                            if badge > 0 {
+                                Text(badge > 9 ? "9+" : "\(badge)")
+                                    .font(ArkFont.mono(9))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 4)
+                                    .frame(minWidth: 14, minHeight: 14)
+                                    .background(ArkTheme.amber, in: Capsule())
+                                    .offset(x: 8, y: -7)
+                            }
+                        }
+                        Text(tab.label)
+                            .font(ArkFont.semibold(9.5))
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(active ? ArkTheme.obsidian : Color.white.opacity(0.72))
+                    .frame(width: 48, height: 52)
+                    .background {
+                        if active {
+                            Capsule()
+                                .fill(Color(red: 0.985, green: 0.980, blue: 0.972))
+                                .matchedGeometryEffect(id: "rail-pill", in: dockNamespace)
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(tab.label)
+            }
+        }
+        .padding(5)
+        .background(LiquidGlassBackground(shape: Capsule()))
     }
 
     private var floatingDock: some View {

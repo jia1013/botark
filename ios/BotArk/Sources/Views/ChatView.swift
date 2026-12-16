@@ -28,6 +28,7 @@ struct ChatView: View {
     @State private var previewImageItem: PreviewableImageItem?
     @State private var previewVideoItem: PreviewableVideoItem?
     @FocusState private var composerFocused: Bool
+    @Environment(\.sideNavigation) private var sideNavigation
 
     private var bot: SyncedBot? {
         store.snapshot.bots.first { $0.id == botId }
@@ -103,18 +104,11 @@ struct ChatView: View {
         return VStack(spacing: 0) {
             // Custom minimal studio header
             HStack(spacing: 10) {
-                Button(action: onBack) {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(.primary)
-                        .frame(width: 34, height: 34)
-                        .background(ArkTheme.surface, in: Circle())
-                        .overlay(Circle().strokeBorder(ArkTheme.hairline, lineWidth: 0.8))
+                if !sideNavigation {
+                    GlassBackButton(sideNavigation: false, action: onBack)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Back"))
 
-                PlatformIconView(platform: bot.platformId, size: 22)
+                BotAvatarView(bot: bot, status: store.status(for: bot), size: 34)
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text(bot.name)
@@ -149,6 +143,10 @@ struct ChatView: View {
                     .buttonStyle(.plain)
                     .disabled(!canSend)
                     .accessibilityLabel(String(localized: "New Chat"))
+                }
+
+                if sideNavigation {
+                    GlassBackButton(sideNavigation: true, action: onBack)
                 }
             }
             .padding(.horizontal, 14)
