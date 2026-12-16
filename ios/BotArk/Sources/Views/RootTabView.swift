@@ -43,7 +43,7 @@ extension EnvironmentValues {
     }
 }
 
-struct LiquidGlassBackground<S: Shape>: View {
+struct LiquidGlassBackground<S: InsettableShape>: View {
     let shape: S
     var body: some View {
         Group {
