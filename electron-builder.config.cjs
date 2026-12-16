@@ -102,15 +102,7 @@ module.exports = {
     // Keep the user's data (accounts, sessions) on uninstall.
     deleteAppDataOnUninstall: false
   },
-  publish: [
-    {
-      provider: 'github',
-      owner: 'qybaihe',
-      repo: 'botark',
-      // CI creates the draft first and every platform job uploads into it,
-      // then one final step publishes. No job ever creates the release, so
-      // parallel uploads cannot race into a 422.
-      releaseType: 'draft'
-    }
-  ]
+  // Fork build: no publish provider, so no app-update.yml is generated and
+  // the official upstream auto-updater cannot overwrite this build.
+  publish: null
 }
