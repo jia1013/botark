@@ -1,0 +1,52 @@
+version: 2.1
+
+jobs:
+  build-ios:
+    macos:
+      xcode: 27.1.0
+    resource_class: m4pro.medium
+    steps:
+      - checkout
+      - run:
+          name: Xcode 版本确认
+          command: |
+            xcodebuild -version
+            xcrun --sdk iphoneos --show-sdk-version
+      - run:
+          name: 构建未签名 App（Duo 去黑边需 Xcode 27.1 SDK）
+          command: |
+            xcodebuild \
+              -project ios/BotArk/BotArk.xcodeproj \
+              -target BotArk \
+              -configuration Release \
+              -sdk iphoneos \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              SYMROOT="$PWD/build" \
+              build
+      - run:
+          name: 校验场景清单并打包 IPA
+          command: |
+            APP_PATH="$(find build -maxdepth 3 -name 'BotArk.app' -type d | head -1)"
+            echo "APP: $APP_PATH"
+            test -n "$APP_PATH"
+            plutil -p "$APP_PATH/Info.plist" | grep -A3 UIApplicationSceneManifest
+            plutil -extract UIApplicationSceneManifest.UIApplicationSupportsMultipleScenes raw "$APP_PATH/Info.plist" | grep -qx true
+            rm -rf Payload botark-ios-unsigned.ipa
+            mkdir Payload
+            cp -R "$APP_PATH" Payload/
+            zip -qry botark-ios-unsigned.ipa Payload
+            unzip -l botark-ios-unsigned.ipa | head -20
+      - store_artifacts:
+          path: botark-ios-unsigned.ipa
+          destination: botark-ios-unsigned-ipa
+
+workflows:
+  ios-build:
+    jobs:
+      - hold-for-approval:
+          type: approval
+      - build-ios:
+          requires:
+            - hold-for-approval
