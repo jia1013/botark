@@ -45,16 +45,22 @@ extension EnvironmentValues {
 
 struct LiquidGlassBackground<S: InsettableShape>: View {
     let shape: S
-    var body: some View {
-        Group {
-            if #available(iOS 26.0, *) {
-                shape.fill(.clear).glassEffect(.regular, in: shape)
-            } else {
-                shape.fill(.ultraThinMaterial)
-                    .overlay(shape.strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8))
-            }
+
+    // #available branches inside a ViewBuilder must share one type
+    // (buildLimitedAvailability), so erase both branches to AnyView.
+    private var content: AnyView {
+        if #available(iOS 26.0, *) {
+            return AnyView(shape.fill(.clear).glassEffect(.regular, in: shape))
         }
-        .shadow(color: .black.opacity(0.20), radius: 14, y: 6)
+        return AnyView(
+            shape.fill(.ultraThinMaterial)
+                .overlay(shape.strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8))
+        )
+    }
+
+    var body: some View {
+        content
+            .shadow(color: .black.opacity(0.20), radius: 14, y: 6)
     }
 }
 
